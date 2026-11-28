@@ -1684,6 +1684,25 @@ impl App {
         }
     }
 
+    /// How much of the player bar shows (0..1). Over an open Now playing view, while a song
+    /// plays, it fades away once the pointer has been still for a few seconds, and comes
+    /// back as soon as it moves, a key is pressed, or the pointer is over the bar's strip.
+    fn bar_autohide(&self, ctx: &egui::Context, now: f64) -> f32 {
+        let id = egui::Id::unique("bar-last-activity");
+        let strip = ctx.pointer_hover_pos().is_some_and(|p| p.y > ctx.content_rect().bottom() - self.bar_height() - 12.0);
+        let active = ctx.input(|i| i.pointer.delta() != egui::Vec2::ZERO || !i.events.is_empty() || i.pointer.any_down());
+        if active || strip {
+            ctx.data_mut(|d| d.insert_temp(id, now));
+        }
+        let last = ctx.data(|d| d.get_temp::<f64>(id)).unwrap_or(now);
+        let watching = self.np_open && self.playing();
+        let hide = watching && now - last > 3.0;
+        if watching && !hide {
+            ctx.request_repaint_after(std::time::Duration::from_millis(500));
+        }
+        theme::anim_bool(ctx, "bar-autohide", !hide, 0.3)
+    }
+
     fn bar_height(&self) -> f32 {
         let c = &self.look().chrome;
         if c.player_bar == crate::preset::PlayerBar::Floating { c.bar_height + c.bar_margin[1] } else { c.bar_height }
@@ -2077,8 +2096,13 @@ impl eframe::App for App {
                     }
                     match over_np {
                         Some(layer) => {
+                            let shown = self.bar_autohide(&ctx, now);
+                            if shown < 0.01 {
+                                return;
+                            }
                             let r = ui.max_rect();
                             let mut bar = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(r));
+                            bar.set_opacity(shown);
                             bar.painter().add(frame.paint(r));
                             bar_layer_state(&ctx, layer, r);
                             shell::player_bar(self, &mut bar, now)
@@ -2193,13 +2217,15 @@ impl eframe::App for App {
                     shell::top_bar(self, &mut row);
                 });
         }
-        if let Some(r) = floating_slot {
+        let shown_bar = self.bar_autohide(&ctx, now);
+        if let Some(r) = floating_slot.filter(|_| shown_bar >= 0.01) {
             let mut builder = egui::UiBuilder::new().max_rect(r);
             if let Some(layer) = over_np {
                 builder = builder.layer_id(layer);
                 bar_layer_state(&ctx, layer, shell::floating_rect(self.look(), r));
             }
             let mut bar = ui.new_child(builder);
+            bar.set_opacity(shown_bar);
             bar.set_clip_rect(screen);
             let pages = theme::set_mode(&ctx, bar_light);
             if bar_light != light {

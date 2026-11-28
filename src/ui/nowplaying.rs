@@ -235,6 +235,9 @@ fn backdrop(app: &mut App, ui: &mut Ui, rect: Rect, clip: Rect, now: f64, behind
     }
     if themed && app.ambient_light && app.shown_video().is_some() {
         paint_glow(app, ui, rect, clip);
+    } else if themed && app.ambient_light && app.playing() && !theme::light() {
+        paint_art_glow(app, &painter, rect, now);
+        ctx.request_repaint_after(std::time::Duration::from_millis(33));
     }
     if app.visualizer && app.playing() && app.shown_video().is_none() {
         visualizer(app, &painter, rect);
@@ -322,7 +325,7 @@ fn body(app: &mut App, ui: &mut Ui, now: f64) {
     let video_lyrics = video_mode && look.now_playing.video_lyrics && !app.no_lyrics() && wide;
     let no_lyrics = app.no_lyrics() || (video_mode && !video_lyrics);
     // In some themes full screen's header leaves until the pointer moves. It comes back at once, and for the keyboard too.
-    let hide = look.now_playing.header_autohide && app.fullscreen;
+    let hide = app.fullscreen;
     let moved_id = egui::Id::unique("np-pointer-moved");
     if hide {
         let moving = ui.input(|i| i.pointer.delta() != Vec2::ZERO || !i.events.is_empty());
@@ -331,6 +334,9 @@ fn body(app: &mut App, ui: &mut Ui, now: f64) {
         }
     }
     let quiet = hide && now - ui.ctx().data(|d| d.get_temp::<f64>(moved_id)).unwrap_or(now) > 2.5;
+    if quiet {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::None);
+    }
     let shown_header = theme::anim_bool(ui.ctx(), "np-header-shown", !quiet, 0.3);
     let header = header.translate(vec2(0.0, -(header.height() + 20.0) * (1.0 - shown_header)));
     if hide && !quiet {
@@ -1942,6 +1948,20 @@ fn paint_glow(app: &mut App, ui: &mut Ui, rect: Rect, clip: Rect) {
     };
     painter.image(tex.id(), full, uv, Color32::from_gray((150.0 * readable) as u8));
     painter.rect_filled(rect, 0.0, theme::shade(0.25));
+}
+
+/// Ambient glow for a song: the cover's colour breathing softly out from the middle of the
+/// view, behind the art and the lyrics, as a stack of faint circles.
+fn paint_art_glow(app: &App, painter: &egui::Painter, rect: Rect, now: f64) {
+    let c = app.accent_color();
+    let breathe = 1.0 + 0.06 * (now * 0.7).sin() as f32;
+    let centre = rect.center();
+    let radius = rect.width().max(rect.height()) * 0.5 * breathe;
+    const STEPS: u32 = 24;
+    for i in 0..STEPS {
+        let t = i as f32 / STEPS as f32;
+        painter.circle_filled(centre, radius * (1.0 - t * 0.92), theme::with_alpha(c, 0.014));
+    }
 }
 
 /// A song's animated cover: asked for, then playing once found.

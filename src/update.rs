@@ -100,6 +100,8 @@ pub struct Updater {
     notes: Notes,
     /// Total downloads of every release asset: None until asked, Some(None) while fetching.
     downloads: Arc<Mutex<Option<Option<u64>>>>,
+    /// When the download count was last asked for.
+    downloads_at: Arc<Mutex<Option<Instant>>>,
     /// The nightly channel, rather than stable.
     nightly: Arc<AtomicBool>,
 }
@@ -518,6 +520,7 @@ impl Updater {
             wake: Arc::new(wake),
             notes: Default::default(),
             downloads: Default::default(),
+            downloads_at: Default::default(),
             nightly: Arc::new(AtomicBool::new(nightly)),
         }
     }
@@ -582,13 +585,25 @@ impl Updater {
     /// count added up (installers, plus the copies the updater fetched). Fetched in the
     /// background the first time it's asked for; `None` until it arrives.
     pub fn downloads(&self) -> Option<u64> {
-        {
+        let shown = {
             let mut d = self.downloads.lock().unwrap();
-            if let Some(n) = *d {
-                return n;
+            let at = *self.downloads_at.lock().unwrap();
+            match *d {
+                // A count is up, and GitHub's real download numbers keep growing: ask again
+                // every few minutes, and keep showing this one until the new one arrives.
+                Some(n) => {
+                    if at.is_some_and(|t| t.elapsed() < Duration::from_secs(300)) {
+                        return n;
+                    }
+                    n
+                }
+                None => {
+                    *d = Some(None);
+                    None
+                }
             }
-            *d = Some(None);
-        }
+        };
+        *self.downloads_at.lock().unwrap() = Some(Instant::now());
         let this = self.clone();
         std::thread::spawn(move || {
             let fetch = async {
@@ -612,7 +627,7 @@ impl Updater {
                 Err(e) => log::warn!("update: download count: {e:#}"),
             }
         });
-        None
+        shown
     }
 
     /// Check for a newer release and download it, in the background.

@@ -3497,6 +3497,8 @@ fn settings_about(ui: &mut Ui) {
 /// The last thing on the page: the app icon, its name and its download count.
 fn settings_sign_off(app: &mut App, ui: &mut Ui) {
     let downloads = app.updater.as_ref().and_then(|u| u.downloads());
+    // The count refreshes every few minutes: look again while this page is up.
+    ui.ctx().request_repaint_after(std::time::Duration::from_secs(30));
     let text = match downloads {
         // The number for the language to pick its plural by; shown with its separators.
         Some(n) => tr!("settings-downloads-and-counting", count = n, shown = thousands(n)),
