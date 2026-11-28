@@ -3480,8 +3480,6 @@ fn settings_about(ui: &mut Ui) {
         setting_row(ui, &format!("Rash YTM {}", crate::update::build_version()), Some(tr!("settings-about-tagline")), |_| {});
         divider(ui);
         setting_row(ui, "Developer", Some("Rashni Chowdhury"), |_| {});
-        divider(ui);
-        setting_row(ui, "Based on ytm-rs", Some("By grapedjuice and contributors, GPL-3.0. Modified by Rashni Chowdhury"), |_| {});
         for (title, desc) in [
             (tr!("settings-lyrics"), tr!("settings-about-lyrics-sources")),
             (tr!("settings-themes"), tr!("settings-about-themes-credit")),
