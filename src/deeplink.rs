@@ -42,7 +42,7 @@ pub fn parse(arg: &str) -> Option<String> {
         let (path, query) = rest.split_once('?')?;
         let lower = path.to_ascii_lowercase();
         let path = lower.trim_end_matches('/').trim_end_matches("/index.html");
-        if path != "ahras-coder.github.io/Rash-YTM/jam" {
+        if path != "ahras-coder.github.io/rash-ytm/jam" {
             return None;
         }
         return query_param(query, "c").and_then(normalize);
