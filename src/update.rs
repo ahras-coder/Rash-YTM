@@ -9,7 +9,7 @@
 //! tarball and renames the new binary over itself as it closes. On macOS, the copy
 //! installed from the disk image downloads the new one and puts the app from it in
 //! place of its own as it closes. A copy from the Linux .deb (a `deb.txt` beside the
-//! binary, in /usr/lib/ytm-rs) can't replace itself: it only says a new version is out
+//! binary, in /usr/lib/rashytm) can't replace itself: it only says a new version is out
 //! ([`State::Available`]), and the new .deb installs over it. The Arch package (a
 //! `pacman.txt` there instead) does the same with the new package. The AppImage (an
 //! `appimage.txt` beside the binary inside it) downloads the new AppImage and puts it in
@@ -59,9 +59,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use sha2::{Digest, Sha256};
 
-const ALL_RELEASES: &str = "https://api.github.com/repos/grapedjuice/ytm-rs/releases";
-const BY_TAG: &str = "https://api.github.com/repos/grapedjuice/ytm-rs/releases/tags/v";
-pub const RELEASES: &str = "https://github.com/grapedjuice/ytm-rs/releases";
+const ALL_RELEASES: &str = "https://api.github.com/repos/ahras-coder/Rash-YTM/releases";
+const BY_TAG: &str = "https://api.github.com/repos/ahras-coder/Rash-YTM/releases/tags/v";
+pub const RELEASES: &str = "https://github.com/ahras-coder/Rash-YTM/releases";
 
 /// The first argument of the staged helper (see [`apply_main`]).
 const APPLY_FLAG: &str = "--apply-update";
@@ -81,7 +81,7 @@ pub enum State {
     Checking,
     UpToDate,
     Downloading { version: String, percent: u8 },
-    /// `installer` is the setup exe, or for the portable build the new ytm-rs.exe.
+    /// `installer` is the setup exe, or for the portable build the new rashytm.exe.
     Ready { version: String, installer: PathBuf },
     /// A newer version is out, for a copy that can't install it itself (the .deb, the
     /// Arch package, a Flatpak): `url` is its package (for a Flatpak, the release's page,
@@ -230,7 +230,7 @@ pub fn package_step() -> &'static str {
 
 /// On Linux, another copy installed the other way (one from install.sh beside the
 /// .deb's or the Arch package's, or the other way round), which would otherwise be left
-/// behind: the menu and the `ytm-rs` command open the install.sh one. What it's from,
+/// behind: the menu and the `rashytm` command open the install.sh one. What it's from,
 /// and the command that removes it.
 pub fn other_copy() -> Option<(&'static str, &'static str)> {
     // An AppImage is a file of its own, beside whatever else is installed.
@@ -239,13 +239,13 @@ pub fn other_copy() -> Option<(&'static str, &'static str)> {
     }
     let home = std::env::var_os("HOME").map(PathBuf::from)?;
     if packaged() {
-        home.join(".local/lib/ytm-rs/install.txt").exists().then_some(("install.sh", "~/.local/lib/ytm-rs/install.sh --uninstall"))
+        home.join(".local/lib/rashytm/install.txt").exists().then_some(("install.sh", "~/.local/lib/rashytm/install.sh --uninstall"))
     } else if !installed() {
         None
-    } else if Path::new("/usr/lib/ytm-rs/deb.txt").exists() {
-        Some((crate::tr!("settings-another-copy-deb"), "sudo apt remove ytm-rs"))
+    } else if Path::new("/usr/lib/rashytm/deb.txt").exists() {
+        Some((crate::tr!("settings-another-copy-deb"), "sudo apt remove rashytm"))
     } else {
-        Path::new("/usr/lib/ytm-rs/pacman.txt").exists().then(|| (crate::tr!("settings-another-copy-arch"), "sudo pacman -R ytm-rs"))
+        Path::new("/usr/lib/rashytm/pacman.txt").exists().then(|| (crate::tr!("settings-another-copy-arch"), "sudo pacman -R rashytm"))
     }
 }
 
@@ -260,10 +260,10 @@ pub fn deb_version(version: &str) -> String {
 /// (`0.4.1-nightly.20261126`) as `0.4.1.nightly.20261126`, the name copies before 0.4.1
 /// look for. Inside, its pkgver is `0.4.1nightly.20261126`, which pacman puts before 0.4.1.
 fn pacman_package(version: &str, arch: &str) -> String {
-    format!("ytm-rs-{}-1-{arch}.pkg.tar.zst", version.replace('-', "."))
+    format!("rashytm-{}-1-{arch}.pkg.tar.zst", version.replace('-', "."))
 }
 
-/// The `.app` bundle a binary is in (`X.app/Contents/MacOS/ytm-rs`).
+/// The `.app` bundle a binary is in (`X.app/Contents/MacOS/rashytm`).
 fn bundle_of(exe: &Path) -> Option<&Path> {
     exe.ancestors().nth(3).filter(|a| a.extension().is_some_and(|x| x == "app"))
 }
@@ -276,15 +276,15 @@ fn asset_name(version: &str) -> String {
         return pacman_package(version, arch);
     }
     if cfg!(target_os = "linux") && appimage() {
-        return format!("ytm-rs-{version}-linux-{arch}.AppImage");
+        return format!("rashytm-{version}-linux-{arch}.AppImage");
     }
     if cfg!(target_os = "linux") && deb() {
         let arch = if arch == "x86_64" { "amd64" } else if arch == "aarch64" { "arm64" } else { arch };
-        return format!("ytm-rs_{}_{arch}.deb", deb_version(version));
+        return format!("rashytm_{}_{arch}.deb", deb_version(version));
     }
     if cfg!(target_os = "linux") {
         let kind = if portable { "portable-" } else { "" };
-        return format!("ytm-rs-{kind}{version}-linux-{arch}.tar.gz");
+        return format!("rashytm-{kind}{version}-linux-{arch}.tar.gz");
     }
     // ARM64 Windows builds have their own assets; x64 keeps the original names.
     let (suffix, setup) = if cfg!(target_os = "macos") {
@@ -292,7 +292,7 @@ fn asset_name(version: &str) -> String {
     } else {
         (if cfg!(target_arch = "aarch64") { "-arm64" } else { "" }.to_owned(), "exe")
     };
-    if portable { format!("ytm-rs-portable-{version}{suffix}.zip") } else { format!("ytm-rs-setup-{version}{suffix}.{setup}") }
+    if portable { format!("rashytm-portable-{version}{suffix}.zip") } else { format!("rashytm-setup-{version}{suffix}.{setup}") }
 }
 
 /// The portable build's folder: the download ships a `portable.txt` beside the exe
@@ -426,7 +426,7 @@ pub fn apply_main() -> bool {
         }
         // Even after a failure: the installer rolls back, so the old version is still there.
         // After this helper exits, so the next launch can delete it.
-        let exe = Path::new(dir).join("ytm-rs.exe");
+        let exe = Path::new(dir).join("rashytm.exe");
         if relaunch == "1" && exe.exists() {
             start_after_exit(&exe);
         }
@@ -578,7 +578,7 @@ impl Updater {
         None
     }
 
-    /// How many times ytm-rs has been downloaded: every release asset's GitHub download
+    /// How many times rashytm has been downloaded: every release asset's GitHub download
     /// count added up (installers, plus the copies the updater fetched). Fetched in the
     /// background the first time it's asked for; `None` until it arrives.
     pub fn downloads(&self) -> Option<u64> {
@@ -737,7 +737,7 @@ impl Updater {
                 }
             }
         }
-        let unpacked = self.dir.join(format!("ytm-rs-{version}"));
+        let unpacked = self.dir.join(format!("rashytm-{version}"));
         let ready = if cfg!(target_os = "macos") && !portable {
             open_dmg(&path, &unpacked)?
         } else if appimage_file().is_some() {
@@ -870,7 +870,7 @@ fn swap_exe(new: &Path, exe: &Path, relaunch: bool) -> bool {
 #[cfg(unix)]
 fn replace_binary(new: &Path, exe: &Path, relaunch: bool) -> bool {
     use std::os::unix::fs::PermissionsExt;
-    let tmp = exe.with_file_name(".ytm-rs.new");
+    let tmp = exe.with_file_name(".rashytm.new");
     if std::env::var_os("YTM_UPDATE_DRYRUN").is_some() {
         log::info!("update (dry run): {} over {}", new.display(), exe.display());
         return true;
@@ -896,7 +896,7 @@ fn replace_binary(new: &Path, exe: &Path, relaunch: bool) -> bool {
 #[cfg(target_os = "macos")]
 fn replace_bundle(new: &Path, app: &Path, relaunch: bool) -> bool {
     let parent = app.parent().unwrap_or(Path::new("/"));
-    let (tmp, old) = (parent.join(".ytm-rs.app.new"), parent.join(".ytm-rs.app.old"));
+    let (tmp, old) = (parent.join(".rashytm.app.new"), parent.join(".rashytm.app.old"));
     if std::env::var_os("YTM_UPDATE_DRYRUN").is_some() {
         log::info!("update (dry run): {} in place of {}", new.display(), app.display());
         return true;
@@ -924,7 +924,7 @@ fn replace_bundle(new: &Path, app: &Path, relaunch: bool) -> bool {
     let _ = std::fs::remove_dir_all(&old);
     log::info!("update: replaced {}", app.display());
     if relaunch {
-        start_after_exit(&app.join("Contents/MacOS/ytm-rs"));
+        start_after_exit(&app.join("Contents/MacOS/rashytm"));
     }
     true
 }
@@ -936,9 +936,9 @@ fn open_dmg(dmg: &Path, dir: &Path) -> anyhow::Result<PathBuf> {
     std::fs::create_dir_all(&mnt)?;
     let attached = std::process::Command::new("hdiutil").args(["attach", "-nobrowse", "-readonly", "-noautoopen", "-quiet", "-mountpoint"]).arg(&mnt).arg(dmg).status()?;
     anyhow::ensure!(attached.success(), "couldn't open {}", dmg.display());
-    let copied = std::process::Command::new("ditto").arg(mnt.join("ytm-rs.app")).arg(dir.join("ytm-rs.app")).status();
+    let copied = std::process::Command::new("ditto").arg(mnt.join("rashytm.app")).arg(dir.join("rashytm.app")).status();
     let _ = std::process::Command::new("hdiutil").args(["detach", "-quiet"]).arg(&mnt).status();
-    let exe = dir.join("ytm-rs.app/Contents/MacOS/ytm-rs");
+    let exe = dir.join("rashytm.app/Contents/MacOS/rashytm");
     anyhow::ensure!(copied.is_ok_and(|s| s.success()) && exe.exists(), "couldn't copy the app out of {}", dmg.display());
     Ok(exe)
 }
@@ -964,14 +964,14 @@ fn unzip_exe(zip: &Path, dir: &Path) -> anyhow::Result<PathBuf> {
     }
     let status = cmd.status()?;
     #[cfg(windows)]
-    let exe = dir.join("ytm-rs.exe");
+    let exe = dir.join("rashytm.exe");
     // Everything is in one top-level folder: the binary, or on macOS the app bundle.
     #[cfg(not(windows))]
     let exe = std::fs::read_dir(dir)?
         .flatten()
-        .flat_map(|e| [e.path().join("ytm-rs"), e.path().join("ytm-rs.app/Contents/MacOS/ytm-rs")])
+        .flat_map(|e| [e.path().join("rashytm"), e.path().join("rashytm.app/Contents/MacOS/rashytm")])
         .find(|p| p.is_file())
-        .unwrap_or_else(|| dir.join("ytm-rs"));
+        .unwrap_or_else(|| dir.join("rashytm"));
     anyhow::ensure!(status.success() && exe.exists(), "couldn't unpack {}", zip.display());
     Ok(exe)
 }
@@ -1050,7 +1050,7 @@ fn rate_limit_wait(status: reqwest::StatusCode, headers: &reqwest::header::Heade
 }
 
 fn client() -> anyhow::Result<reqwest::Client> {
-    Ok(crate::proxy::apply(reqwest::Client::builder()).user_agent(concat!("ytm-rs/", env!("CARGO_PKG_VERSION"))).connect_timeout(std::time::Duration::from_secs(10)).read_timeout(std::time::Duration::from_secs(30)).build()?)
+    Ok(crate::proxy::apply(reqwest::Client::builder()).user_agent(concat!("rashytm/", env!("CARGO_PKG_VERSION"))).connect_timeout(std::time::Duration::from_secs(10)).read_timeout(std::time::Duration::from_secs(30)).build()?)
 }
 
 #[cfg(test)]
@@ -1099,7 +1099,7 @@ mod tests {
         assert!(!in_flatpak(&info, false));
         assert!(in_flatpak(&info, true));
         std::fs::write(&info, "[Application]
-name=io.github.grapedjuice.ytm-rs
+name=io.github.ahrascoder.rashytm
 ").unwrap();
         assert!(in_flatpak(&info, false));
         // A folder by that name isn't the file.
@@ -1122,9 +1122,9 @@ name=io.github.grapedjuice.ytm-rs
     /// copies before 0.4.1 (the pkgver in it, `0.4.1nightly.*`, is arch.sh's).
     #[test]
     fn pacman_packages() {
-        assert_eq!(pacman_package("0.4.1", "x86_64"), "ytm-rs-0.4.1-1-x86_64.pkg.tar.zst");
-        assert_eq!(pacman_package("0.4.1-nightly.20261126", "x86_64"), "ytm-rs-0.4.1.nightly.20261126-1-x86_64.pkg.tar.zst");
-        assert_eq!(pacman_package("0.4.1-nightly.20261126.2", "x86_64"), "ytm-rs-0.4.1.nightly.20261126.2-1-x86_64.pkg.tar.zst");
+        assert_eq!(pacman_package("0.4.1", "x86_64"), "rashytm-0.4.1-1-x86_64.pkg.tar.zst");
+        assert_eq!(pacman_package("0.4.1-nightly.20261126", "x86_64"), "rashytm-0.4.1.nightly.20261126-1-x86_64.pkg.tar.zst");
+        assert_eq!(pacman_package("0.4.1-nightly.20261126.2", "x86_64"), "rashytm-0.4.1.nightly.20261126.2-1-x86_64.pkg.tar.zst");
     }
 
     #[test]

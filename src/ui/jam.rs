@@ -131,6 +131,9 @@ pub fn start(app: &mut App) {
 }
 
 fn start_with(app: &mut App, code: String) {
+    if !crate::jam::ENABLED {
+        return;
+    }
     leave(app);
     fresh(app, true);
     app.jam.conn = Some(Jam::start(&app.backend, code, true, my_name(app)));
@@ -140,6 +143,9 @@ fn start_with(app: &mut App, code: String) {
 }
 
 pub fn join(app: &mut App, code: &str) {
+    if !crate::jam::ENABLED {
+        return;
+    }
     let Some(code) = crate::jam::normalize_code(code) else {
         app.jam.error = Some(crate::tr!("jam-code-length").into());
         return;
@@ -218,6 +224,9 @@ pub fn dev_script(app: &mut App, ctx: &egui::Context, now: f64) {
 /// A link (or a code from another launch) asked to join a room: its code is filled in on
 /// the page, and joining waits for Join, so a web page can't put anyone in a room.
 pub fn open_link(app: &mut App, code: String) {
+    if !crate::jam::ENABLED {
+        return;
+    }
     app.go(Page::Jam);
     let normalized = crate::jam::normalize_code(&code);
     if normalized.is_some() && app.jam.conn.as_ref().map(|c| Some(&c.code)) == Some(normalized.as_ref()) {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the Arch package inside archlinux:latest, with the checkout mounted at /src:
-# the app in /usr/lib/ytm-rs, a `ytm-rs` command, and a menu entry with its icon. Beside
+# the app in /usr/lib/rashytm, a `rashytm` command, and a menu entry with its icon. Beside
 # the app goes pacman.txt, which has it tell you when a new version is out instead of
 # updating itself (pacman owns the files). A new package installs over the old one.
 #
@@ -13,7 +13,7 @@ version="${1:?usage: bash linux/arch.sh <version>}"
 # and "nightly", pacman puts it before 0.4.1 and after the one before, as in the app's
 # own updater (a letter straight after the last number sorts before the end, as in
 # 1.0rc1; after a dot it would sort after). The file keeps the name copies before
-# 0.4.1 look for (ytm-rs-0.4.1.nightly.20261126-1-x86_64.pkg.tar.zst): pacman goes by
+# 0.4.1 look for (rashytm-0.4.1.nightly.20261126-1-x86_64.pkg.tar.zst): pacman goes by
 # the version inside.
 pkg_version="${version/-nightly./nightly.}"
 file_version="${version//-/.}"
@@ -44,37 +44,37 @@ runuser -u builder -- cargo build --release --locked
 
 mkdir -p _archpkg out
 cat > _archpkg/PKGBUILD <<'PKGBUILD'
-pkgname=ytm-rs
+pkgname=rashytm
 pkgver=0.0.0
 pkgrel=1
 pkgdesc='Native YouTube Music client'
 arch=('x86_64')
-url='https://github.com/grapedjuice/ytm-rs'
+url='https://github.com/ahras-coder/Rash-YTM'
 license=('GPL-3.0-only')
 # The libraries it links. The tray's appindicator is loaded at run time.
 # libssl.so and libcrypto.so: makepkg turns them into the major version the app was
 # linked against here (libssl.so=4-64), so pacman refuses the package on a system with
 # an older OpenSSL instead of installing one that can't start (#331).
-# desktop-file-utils builds the MIME cache that `ytm-rs://` links are found through.
+# desktop-file-utils builds the MIME cache that `rashytm://` links are found through.
 depends=('alsa-lib' 'gtk3' 'webkit2gtk-4.1' 'libayatana-appindicator' 'dbus' 'openssl' 'libssl.so' 'libcrypto.so' 'desktop-file-utils')
 optdepends=('libpulse: Recognize song, through its parec')
 options=('!debug')
 
 package() {
-  install -Dm755 /src/target/release/ytm-rs \
-    "$pkgdir/usr/lib/ytm-rs/ytm-rs"
-  echo "Installed from the Arch package. This file has ytm-rs tell you about new versions instead of updating itself." \
-    > "$pkgdir/usr/lib/ytm-rs/pacman.txt"
-  chmod 644 "$pkgdir/usr/lib/ytm-rs/pacman.txt"
+  install -Dm755 /src/target/release/rashytm \
+    "$pkgdir/usr/lib/rashytm/rashytm"
+  echo "Installed from the Arch package. This file has rashytm tell you about new versions instead of updating itself." \
+    > "$pkgdir/usr/lib/rashytm/pacman.txt"
+  chmod 644 "$pkgdir/usr/lib/rashytm/pacman.txt"
   install -d "$pkgdir/usr/bin"
-  ln -s ../lib/ytm-rs/ytm-rs "$pkgdir/usr/bin/ytm-rs"
+  ln -s ../lib/rashytm/rashytm "$pkgdir/usr/bin/rashytm"
 
-  install -Dm644 /src/linux/ytm-rs.desktop \
-    "$pkgdir/usr/share/applications/ytm-rs.desktop"
+  install -Dm644 /src/linux/rashytm.desktop \
+    "$pkgdir/usr/share/applications/rashytm.desktop"
   install -Dm644 /src/assets/icon/icon.png \
-    "$pkgdir/usr/share/icons/hicolor/256x256/apps/ytm-rs.png"
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/rashytm.png"
   install -Dm644 /src/LICENSE \
-    "$pkgdir/usr/share/licenses/ytm-rs/LICENSE"
+    "$pkgdir/usr/share/licenses/rashytm/LICENSE"
 }
 PKGBUILD
 
@@ -84,7 +84,7 @@ chown -R builder:builder _archpkg
 runuser -u builder -- bash -c \
   'cd /src/_archpkg && makepkg --force --noconfirm --nodeps'
 
-pkg="ytm-rs-$file_version-1-x86_64.pkg.tar.zst"
-built="ytm-rs-${epoch:+$epoch:}$pkg_version-1-x86_64.pkg.tar.zst"
+pkg="rashytm-$file_version-1-x86_64.pkg.tar.zst"
+built="rashytm-${epoch:+$epoch:}$pkg_version-1-x86_64.pkg.tar.zst"
 cp "_archpkg/$built" "out/$pkg"
 ls -lh "out/$pkg"

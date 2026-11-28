@@ -439,7 +439,7 @@ impl Client {
             .get(LRCLIB_SEARCH)
             .query(&[("track_name", q.bare_song), ("artist_name", q.main_artist)])
             // LRCLib asks clients to say who they are.
-            .header(reqwest::header::USER_AGENT, concat!("ytm-rs/", env!("CARGO_PKG_VERSION"), " (https://github.com/grapedjuice/ytm-rs)"))
+            .header(reqwest::header::USER_AGENT, concat!("rashytm/", env!("CARGO_PKG_VERSION"), " (https://github.com/ahras-coder/Rash-YTM)"))
             .timeout(Duration::from_secs(10))
             .send()
             .await?

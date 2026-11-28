@@ -171,7 +171,9 @@ fn entries(app: &App) -> Vec<Entry> {
             add(Group::Pages, Command::Go(page), &label, "", glyph);
         }
     }
-    add(Group::Pages, Command::Go(Page::Jam), crate::tr!("nav-listen-together"), "", icon::USERS);
+    if crate::jam::ENABLED {
+        add(Group::Pages, Command::Go(Page::Jam), crate::tr!("nav-listen-together"), "", icon::USERS);
+    }
     add(Group::Pages, Command::Go(Page::Transfer), crate::tr!("transfer-title"), "", icon::UPLOAD);
     add(Group::Pages, Command::Go(Page::Settings), crate::tr!("settings-title"), "", icon::SETTINGS);
     let song = app.current().is_some();
@@ -213,7 +215,9 @@ fn entries(app: &App) -> Vec<Entry> {
         (true, true) => crate::tr!("jam-end"),
         (true, false) => crate::tr!("jam-leave"),
     };
-    add(Group::Actions, act(Act::Jam), jam, "", icon::USERS);
+    if crate::jam::ENABLED {
+        add(Group::Actions, act(Act::Jam), jam, "", icon::USERS);
+    }
     add(Group::Actions, act(Act::Recognize), crate::tr!("recognize-song"), crate::tr!("recognize-experimental"), icon::HEADPHONES);
     if app.logged_in {
         add(Group::Actions, act(Act::NewPlaylist), crate::tr!("ui-new-playlist"), "", icon::LIST_PLUS);

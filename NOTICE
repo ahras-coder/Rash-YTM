@@ -1,0 +1,18 @@
+Rash YTM
+Copyright (C) 2026 Rashni Chowdhury
+
+Rash YTM is free software, released under the GNU General Public License,
+version 3 (see LICENSE). It comes with no warranty.
+
+Rash YTM is a modified version of ytm-rs
+(https://github.com/grapedjuice/ytm-rs), Copyright (C) grapedjuice and the
+ytm-rs contributors, which is also released under GPL-3.0. The original
+copyright and license notices are kept, as the GPL requires.
+
+Changes made by Rashni Chowdhury:
+  - Renamed the app to "Rash YTM" (package and command: rashytm) and gave it a
+    new logo.
+  - Removed the original project's donation, Discord and website links.
+  - Switched off "Listen together", which needs the original author's relay
+    server.
+  - Pointed the update check at https://github.com/ahras-coder/Rash-YTM.
