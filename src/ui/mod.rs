@@ -1689,7 +1689,7 @@ impl App {
     /// back as soon as it moves, a key is pressed, or the pointer is over the bar's strip.
     fn bar_autohide(&self, ctx: &egui::Context, now: f64) -> f32 {
         let id = egui::Id::unique("bar-last-activity");
-        let strip = ctx.pointer_hover_pos().is_some_and(|p| p.y > ctx.content_rect().bottom() - self.bar_height() - 12.0);
+        let strip = ctx.pointer_hover_pos().is_some_and(|p| p.y > ctx.content_rect().bottom() - self.bar_height() - 12.0 || p.y < 56.0);
         let active = ctx.input(|i| i.pointer.delta() != egui::Vec2::ZERO || !i.events.is_empty() || i.pointer.any_down());
         if active || strip {
             ctx.data_mut(|d| d.insert_temp(id, now));
@@ -1700,7 +1700,10 @@ impl App {
         if watching && !hide {
             ctx.request_repaint_after(std::time::Duration::from_millis(500));
         }
-        theme::anim_bool(ctx, "bar-autohide", !hide, 0.3)
+        let shown = theme::anim_bool(ctx, "bar-autohide", !hide, 0.3);
+        // The window buttons in the top corners go and come back with the bar.
+        titlebar::set_fade(ctx, shown);
+        shown
     }
 
     fn bar_height(&self) -> f32 {
