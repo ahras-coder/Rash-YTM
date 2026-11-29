@@ -1686,12 +1686,28 @@ impl App {
 
     /// How much of the player bar shows (0..1). Over an open Now playing view, while a song
     /// plays, it fades away once the pointer has been still for a few seconds, and comes
-    /// back as soon as it moves, a key is pressed, or the pointer is over the bar's strip.
+    /// back as soon as it moves or a key is pressed.
     fn bar_autohide(&self, ctx: &egui::Context, now: f64) -> f32 {
         let id = egui::Id::unique("bar-last-activity");
-        let strip = ctx.pointer_hover_pos().is_some_and(|p| p.y > ctx.content_rect().bottom() - self.bar_height() - 12.0 || p.y < 56.0);
-        let active = ctx.input(|i| i.pointer.delta() != egui::Vec2::ZERO || !i.events.is_empty() || i.pointer.any_down());
-        if active || strip {
+        // Only the pointer moving or pressing, the wheel and the keys count as being there:
+        // a pointer that rests on the bar (where the click that opened this view left it) or
+        // up in a corner doesn't keep it up.
+        let active = ctx.input(|i| {
+            i.pointer.delta() != egui::Vec2::ZERO
+                || i.pointer.any_down()
+                || i.events.iter().any(|e| {
+                    matches!(
+                        e,
+                        egui::Event::PointerMoved(_)
+                            | egui::Event::PointerButton { .. }
+                            | egui::Event::MouseWheel { .. }
+                            | egui::Event::Key { .. }
+                            | egui::Event::Text(_)
+                            | egui::Event::Touch { .. }
+                    )
+                })
+        });
+        if active {
             ctx.data_mut(|d| d.insert_temp(id, now));
         }
         let last = ctx.data(|d| d.get_temp::<f64>(id)).unwrap_or(now);
