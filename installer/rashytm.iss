@@ -8,7 +8,7 @@
 #define AppName "rashytm"
 ; A nightly build passes its own: iscc /DAppVersion=0.2.34-nightly.20261110
 #ifndef AppVersion
-  #define AppVersion "0.4.0"
+  #define AppVersion "0.4.1"
 #endif
 #define AppExe "rashytm.exe"
 #ifdef Arm64
